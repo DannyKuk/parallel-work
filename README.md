@@ -70,7 +70,7 @@ Implementers run on the cheapest model that fits. Every code change is then chec
 
 - **The reviewer judges the code, not the story.** It gets the ticket's acceptance criteria and the diff, never the implementer's explanation. A "friendlier" take on a criterion counts as a finding.
 - **It can't edit anything.** It has no edit tools and only replies `PASS` or `CHANGES` with `file:line` findings.
-- **Findings go back to the original implementer**, which still has its context, for one fix round. Then the same reviewer checks again.
+- **Findings go to a fresh implementer** for one fix round, together with the original implementer's list of deliberate decisions. A fresh agent starts with a clean context, unlike the original, whose context is already full from the first run. If a finding contradicts a decision or the ticket, the fixer marks it disputed and you settle it. Then the same reviewer checks again.
 - **Two rejections and it stops.** You get the open findings and the unpushed branch, and you decide what happens next.
 
 ## Guardrails
@@ -81,7 +81,7 @@ Implementers run on the cheapest model that fits. Every code change is then chec
 - **At most 5 subagents at once**, unless you say otherwise ("use 8 subagents", "as many as possible"). The rest are queued and start as slots free up.
 - **Each agent gets its own git worktree**, so parallel edits never collide.
 - **Nothing is pushed before the review passes.** Implementers only commit. The main session pushes, and opens a PR only if you've asked for PRs (in the session or in `CLAUDE.md`).
-- **Conflicts between the batch's own PRs get fixed, not skipped.** Before each push, and whenever one of the batch's PRs merges, the main session checks that the others still merge into main. On a conflict, the implementer merges main into its branch and runs the tests, and the reviewer checks just the resolution. Implementers never skip a pre-commit hook with `--no-verify`; they install what the hook needs.
+- **Conflicts between the batch's own PRs get fixed, not skipped.** Before each push, and whenever one of the batch's PRs merges, the main session checks that the others still merge into main. On a conflict, a fresh implementer merges main into the branch and runs the tests, and the reviewer checks just the resolution. Implementers never skip a pre-commit hook with `--no-verify`; they install what the hook needs.
 - **One batch, then a handoff.** When every ticket is shipped or waiting on you, you get the status table once and per ticket the PR or branch and what's still open, including which PRs will conflict with each other and which to merge first. Then it stops. It doesn't pull new tickets on its own, also not on a plain "continue". For the next batch it suggests a `/clear`, because the logs, branches and PRs carry the state.
 
 ## Agent types
