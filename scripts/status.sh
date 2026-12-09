@@ -52,6 +52,7 @@ for f in "$dir"/*.log; do
     *"| DONE"*)    state="done" ;;
     *"| BLOCKED"*) state="BLOCKED" ;;
     *"| FAILED"*)  state="FAILED" ;;
+    *"| PARKED"*)  state="PARKED" ;;
   esac
   if [ "$state" = "running" ] && [ "$quiet" -ge "$STALE_MIN" ]; then
     state="STALE?"
