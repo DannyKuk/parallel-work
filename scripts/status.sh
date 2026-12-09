@@ -2,8 +2,9 @@
 # Summarize subagent progress logs written under the parallel-work skill.
 # Usage: bash status.sh [log-dir]   (default: <git root>/.parallel-work/agents)
 # Logs moved into a subfolder (e.g. agents/done/) are not listed.
-# Each log: line 1 is a "# key=value ..." header written by the main agent;
-# later lines are "HH:MM | phase | note" appended by the subagent.
+# Each log: a "# key=value ..." header written by the main agent; later lines
+# are "HH:MM | phase | note" appended by the subagent. A re-dispatch appends a
+# new header, so the LAST "# " line containing model= is the one shown.
 set -u
 
 dir="${1:-}"
@@ -39,7 +40,7 @@ printf "%-${w}s %-15s %-9s %-7s %s\n" "AGENT" "MODEL/EFFORT" "STATE" "QUIET" "LA
 for f in "$dir"/*.log; do
   [ -e "$f" ] || continue
   name="$(basename "$f" .log)"
-  header="$(clean "$f" | head -n 1)"
+  header="$(clean "$f" | grep '^# .*model=' | tail -n 1)"
   model="$(sed -n 's/.*model=\([^ ]*\).*/\1/p' <<<"$header")"
   effort="$(sed -n 's/.*effort=\([^ ]*\).*/\1/p' <<<"$header")"
   last="$(clean "$f" | grep -v '^#' | grep -v '^[[:space:]]*$' | tail -n 1)"
@@ -51,6 +52,7 @@ for f in "$dir"/*.log; do
     *"| DONE"*)    state="done" ;;
     *"| BLOCKED"*) state="BLOCKED" ;;
     *"| FAILED"*)  state="FAILED" ;;
+    *"| PARKED"*)  state="PARKED" ;;
   esac
   if [ "$state" = "running" ] && [ "$quiet" -ge "$STALE_MIN" ]; then
     state="STALE?"
