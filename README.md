@@ -23,7 +23,7 @@
 </p>
 
 
-https://github.com/user-attachments/assets/f3cecd4e-3ba9-40cd-a97e-10a52a82e118
+https://github.com/user-attachments/assets/ef9dd559-5834-407e-8f2e-23fefdb2dfa9
 
 
 <br>
@@ -65,7 +65,7 @@ An agent with no log line for 15 minutes shows as `STALE?`. The main session the
 
 ## Review
 
-<img src=".github/readme/review.png" alt="parallel-reviewer on opus high returns CHANGES: limit over 100 is clamped but the ticket says 400; sent back to the implementer" width="100%">
+<img src=".github/readme/review.png" alt="parallel-reviewer on opus high returns CHANGES: limit over 100 is clamped but the ticket says 400; a fresh agent fixes it and the reviewer re-checks" width="100%">
 
 Implementers run on the cheapest model that fits. Every code change is then checked by a fresh `parallel-reviewer` on **`opus · high`**, so tokens are saved on the long work but not on correctness. Docs and typo tickets (`haiku` tier) skip review.
 
@@ -97,7 +97,7 @@ The skill ships two subagent types, so you can see in the UI who's doing what:
 
 ## How it works
 
-<img src=".github/readme/flow.png" alt="How it works: you ask, pick tickets, route each to a model and effort, run up to 5 agents, verify. Agents log while running; failures go one tier up, then ask you about xhigh" width="100%">
+<img src=".github/readme/flow.png" alt="How it works: you ask, pick tickets, route each to a model and effort, run up to 5 agents, review. Agents log while running; review findings go to a fresh agent and the reviewer re-checks; failures go one tier up, then ask you about xhigh" width="100%">
 
 ## Install
 
