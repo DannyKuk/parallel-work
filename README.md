@@ -49,10 +49,11 @@ Before dispatching anything, the main session picks a model and effort level for
 | Clear acceptance criteria, follows an existing pattern | `sonnet · medium` |
 | Clear spec, but tricky logic or many files | `sonnet · high` |
 | Ambiguous spec, architecture, security, concurrency, unknown root cause | `opus · high` |
+| A rule nobody has defined yet (a heuristic, a policy, a UI with no agreed design) | `opus · high` drafts the rule and a case table, you confirm, then a build agent codes it |
 | Failed once at a lower tier | one tier up, at most `opus · high` |
 | **Reviewing any finished code change** | `opus · high` |
 
-When it's unsure between two rows, it takes the higher one, because a failed cheap run costs more than one right-sized run. Reviews always run on `opus · high`: the cheap model does the long work, and the strong one checks it. Tickets that touch the same code, or build on each other, go to one agent in order.
+When it's unsure between two rows, it takes the higher one, because a failed cheap run costs more than one right-sized run. Reviews always run on `opus · high`: the cheap model does the long work, and the strong one checks it. Tickets that touch the same code, or build on each other, go to one agent in order, on one branch with one PR.
 
 ## Status
 
@@ -60,7 +61,7 @@ When it's unsure between two rows, it takes the higher one, because a failed che
 
 Every subagent appends a line to `.parallel-work/agents/<ticket>.log` at each milestone. Ask **status?** and the main session runs [`scripts/status.sh`](scripts/status.sh) and reports what the logs say.
 
-An agent with no log line for 15 minutes shows as `STALE?`. The main session then checks that agent's working copy for recent changes, so you hear whether it's still busy or actually stuck.
+An agent with no log line for 15 minutes shows as `STALE?`. The main session then checks that agent's working copy for recent changes, so you hear whether it's still busy or actually stuck. Agents log a `waiting` line before anything that queues (a test lock, a long suite), so **are we stuck?** gets a real answer, and an agent that keeps running after its report is stopped. A ticket you put on hold shows as `PARKED`.
 
 ## Review
 
@@ -69,9 +70,10 @@ An agent with no log line for 15 minutes shows as `STALE?`. The main session the
 Implementers run on the cheapest model that fits. Every code change is then checked by a fresh `parallel-reviewer` on **`opus · high`**, so tokens are saved on the long work but not on correctness. Docs and typo tickets (`haiku` tier) skip review.
 
 - **The reviewer judges the code, not the story.** It gets the ticket's acceptance criteria and the diff, never the implementer's explanation. A "friendlier" take on a criterion counts as a finding.
-- **It can't edit anything.** It has no edit tools and only replies `PASS` or `CHANGES` with `file:line` findings.
+- **It can't edit anything.** It has no edit tools and only replies `PASS`, `PASS WITH NOTES` or `CHANGES` with `file:line` findings. Notes are real but don't block the ticket; they go into the PR description.
 - **Findings go to a fresh implementer** for one fix round, together with the original implementer's list of deliberate decisions. A fresh agent starts with a clean context, unlike the original, whose context is already full from the first run. If a finding contradicts a decision or the ticket, the fixer marks it disputed and you settle it. Then the same reviewer checks again.
-- **Two rejections and it stops.** You get the open findings and the unpushed branch, and you decide what happens next.
+- **Small findings are fixed on the spot.** A wrong number in the docs or a missing assertion is fixed by the main session instead of a whole fix round, and the reviewer still checks the fix.
+- **It stops when a fix doesn't work.** A finding that comes back, or one that needs a decision on the spec, goes to you with the open findings and the unpushed branch. A new small bug that the fix itself introduced gets one more round first.
 
 ## Guardrails
 
@@ -81,8 +83,8 @@ Implementers run on the cheapest model that fits. Every code change is then chec
 - **At most 5 subagents at once**, unless you say otherwise ("use 8 subagents", "as many as possible"). The rest are queued and start as slots free up.
 - **Each agent gets its own git worktree**, so parallel edits never collide.
 - **Nothing is pushed before the review passes.** Implementers only commit. The main session pushes, and opens a PR only if you've asked for PRs (in the session or in `CLAUDE.md`).
-- **Conflicts between the batch's own PRs get fixed, not skipped.** Before each push, and whenever one of the batch's PRs merges, the main session checks that the others still merge into main. On a conflict, a fresh implementer merges main into the branch and runs the tests, and the reviewer checks just the resolution. Implementers never skip a pre-commit hook with `--no-verify`; they install what the hook needs.
-- **One batch, then a handoff.** When every ticket is shipped or waiting on you, you get the status table once and per ticket the PR or branch and what's still open, including which PRs will conflict with each other and which to merge first. Then it stops. It doesn't pull new tickets on its own, also not on a plain "continue". For the next batch it suggests a `/clear`, because the logs, branches and PRs carry the state.
+- **Conflicts between the batch's own PRs get fixed, not skipped.** Before each push, and whenever one of the batch's PRs merges, the main session checks that the others still merge into main. It uses [`scripts/merge-check.sh`](scripts/merge-check.sh). On a conflict, a fresh implementer merges main into the branch and runs the tests, and the reviewer checks just the resolution. Mechanical conflicts (both sides added lines to a changelog, one side is empty) the main session resolves itself and checks with `--remerge-diff`. Implementers never skip a pre-commit hook with `--no-verify`; they install what the hook needs.
+- **One batch, then a handoff.** When every ticket is shipped or waiting on you, you get the status table once and per ticket the PR or branch and what's still open, including which PRs will conflict with each other and which to merge first. It offers to merge them in that order, with one yes for the whole batch. Then it stops. It doesn't pull new tickets on its own, also not on a plain "continue". For the next batch it suggests a `/clear`, because the logs, branches and PRs carry the state.
 
 ## Agent types
 
@@ -91,7 +93,7 @@ The skill ships two subagent types, so you can see in the UI who's doing what:
 | Agent | Does | Defaults | Tools |
 |---|---|---|---|
 | [`parallel-implementer`](agents/parallel-implementer.md) | One ticket, in its own git worktree. Commits, never pushes. | `sonnet · medium`, overridden per ticket | All |
-| [`parallel-reviewer`](agents/parallel-reviewer.md) | Checks a finished diff against the ticket. Replies PASS or CHANGES. | `opus · high` | Read, Grep, Glob, Bash (no editing) |
+| [`parallel-reviewer`](agents/parallel-reviewer.md) | Checks a finished diff against the ticket. Replies PASS, PASS WITH NOTES or CHANGES. | `opus · high` | Read, Grep, Glob, Bash (no editing) |
 
 ## How it works
 
@@ -164,6 +166,12 @@ Yes. Every subagent gets its model and effort set explicitly, so a hard ticket c
 <summary><b>Can I pick up a batch after <code>/clear</code> or in a new session?</b></summary>
 <br>
 Yes. Ask for status or to continue the parallel work. The main session rebuilds the state from the logs, the worktrees and your open PRs, leaves running agents alone, and re-dispatches what's unfinished. Review findings are saved next to the logs, so a fix round can carry on with a new agent.
+</details>
+
+<details>
+<summary><b>Can two Claude sessions work the same repo at once?</b></summary>
+<br>
+Yes. Each session keeps its logs in its own folder (`.parallel-work/agents-b`, ...), tells the other which tickets and files it takes before dispatching, and announces each merge so the other re-runs its merge check. A message from the other session never counts as your approval.
 </details>
 
 <details>
