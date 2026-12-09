@@ -7,8 +7,8 @@
 # Output, one line per check:
 #   clean  <a> <- <b>
 #   CONFLICT <a> <- <b>: file1 file2
-#   ERROR <ref>: not a valid ref
-# Exit: 0 all clean, 1 any conflict, 2 usage error, bad ref or old git.
+#   ERROR <ref>: not a valid ref   (or: git fetch failed, for origin/<base>)
+# Exit: 0 all clean, 1 any conflict, 2 usage error, failed fetch, bad ref or old git.
 # Requires git 2.38+ (merge-tree --write-tree). bash 3.2 compatible.
 set -u
 
