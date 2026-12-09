@@ -39,7 +39,11 @@ if git merge-tree --write-tree HEAD HEAD >/dev/null 2>&1; then :; else
   exit 2
 fi
 
-git fetch -q origin "$base" || echo "WARNING: git fetch origin $base failed; using the local origin/$base" >&2
+# A stale origin/<base> would report "clean" for a branch that conflicts, so stop.
+if ! git fetch -q origin "$base"; then
+  echo "ERROR origin/$base: git fetch failed; not checking against a stale base"
+  exit 2
+fi
 
 bad=0
 for ref in "origin/$base" "$@"; do
